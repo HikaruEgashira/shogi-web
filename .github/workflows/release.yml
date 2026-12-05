@@ -33,8 +33,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/require-treewitness.sh
-      - if: github.event_name != 'push' || github.ref != 'refs/heads/main'
-        uses: ./.github/actions/browser
+      - uses: ./.github/actions/browser
       - name: Compute the engine build key
         id: engine_key
         run: echo "value=$(bun scripts/engine-inputs.mjs)" >> "$GITHUB_OUTPUT"
