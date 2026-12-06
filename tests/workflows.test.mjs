@@ -27,3 +27,40 @@ test('the browser action downloads Chromium only on a cache miss and never insta
   assert.doesNotMatch(yaml, /--with-deps/);
   assert.match(yaml, /echo "CHROME_BIN=\$chrome" >> "\$GITHUB_ENV"/);
 });
+
+test('require-treewitness.sh prints the check run details only when Treewitness did not succeed', async () => {
+  const { mkdtemp, writeFile, chmod, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { spawnSync } = await import('node:child_process');
+  const bin = await mkdtemp(join(tmpdir(), 'treewitness-'));
+  try {
+    await writeFile(join(bin, 'gh'), '#!/usr/bin/env bash\nprintf \'%s\' "$GH_RESPONSE"\n');
+    await chmod(join(bin, 'gh'), 0o755);
+    const sha = 'f1deb1b';
+    const run = (id, conclusion) => ({
+      id, head_sha: sha, app: { id: 6070083 }, name: 'Treewitness / local-quality',
+      status: 'completed', conclusion, html_url: `https://github.com/o/r/runs/${id}`,
+      output: { title: `title ${id}`, summary: `summary ${id}\nsecond line` },
+    });
+    const script = (...runs) => spawnSync('bash', [join(repo, '.github/scripts/require-treewitness.sh')], {
+      encoding: 'utf8',
+      env: {
+        ...process.env, PATH: `${bin}:${process.env.PATH}`, GITHUB_REPOSITORY: 'o/r', GITHUB_SHA: sha,
+        GH_RESPONSE: JSON.stringify({ check_runs: runs }),
+      },
+    });
+
+    const failed = script(run(1, 'success'), run(2, 'failure'));
+    assert.equal(failed.status, 1);
+    assert.match(failed.stderr, /Treewitness concluded failure on f1deb1b/);
+    assert.match(failed.stderr, /html_url: https:\/\/github\.com\/o\/r\/runs\/2/);
+    assert.match(failed.stderr, /output\.title: title 2/);
+    assert.match(failed.stderr, /output\.summary:\nsummary 2\nsecond line/);
+
+    const passed = script(run(2, 'failure'), run(3, 'success'));
+    assert.equal(passed.status, 0);
+    assert.equal(passed.stdout + passed.stderr, '');
+  } finally {
+    await rm(bin, { recursive: true });
+  }
+});
