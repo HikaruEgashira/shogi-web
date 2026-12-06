@@ -6,13 +6,28 @@ runs:
   steps:
     # The Chromium download dominated the scheduled smoke; the Actions cache keeps it between runs.
     - name: Cache Chromium
+      id: chromium
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ~/.cache/ms-playwright
-        key: playwright-1.62.0-chromium-${{ runner.os }}-${{ runner.arch }}
-    - name: Install Chromium and export CHROME_BIN
+        key: playwright-1.62.0-chromium-no-shell-${{ runner.os }}-${{ runner.arch }}
+    - name: Download Chromium
+      if: steps.chromium.outputs.cache-hit != 'true'
       shell: bash
-      # Playwright skips the download when the cached build is present; --with-deps still installs the system libraries.
+      # play.mjs drives the full browser with --headless=new, so the separate headless shell is never started.
+      run: bunx playwright@1.62.0 install --no-shell chromium
+    - name: Install system libraries and export CHROME_BIN
+      shell: bash
+      # Every main push pays this in build and promote, so only the libraries Chromium links against are installed:
+      # the full Playwright dependency set also brings Xvfb and font sets that a headless DOM check never uses.
       run: |
-        bunx playwright@1.62.0 install --with-deps chromium
-        echo "CHROME_BIN=$(find "$HOME/.cache/ms-playwright" -path '*chromium-*/chrome-linux*/chrome' -type f | head -1)" >> "$GITHUB_ENV"
+        chrome=$(find "$HOME/.cache/ms-playwright" -path '*chromium-*/chrome-linux*/chrome' -type f | head -1)
+        [[ -x "$chrome" ]]
+        if ! "$chrome" --version; then
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libasound2t64 libatk-bridge2.0-0t64 libatk1.0-0t64 libatspi2.0-0t64 libcairo2 libcups2t64 libdbus-1-3 libdrm2 libgbm1 libglib2.0-0t64 libnspr4 libnss3 libpango-1.0-0 libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxrandr2 libfontconfig1 libfreetype6 fonts-liberation
+          # A Chromium roll can link a library missing from the list; the full set keeps the release path working.
+          "$chrome" --version || bunx playwright@1.62.0 install-deps chromium
+          "$chrome" --version
+        fi
+        echo "CHROME_BIN=$chrome" >> "$GITHUB_ENV"
