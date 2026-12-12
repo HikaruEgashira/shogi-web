@@ -38,7 +38,7 @@ test('require-treewitness.sh prints the check run details only when Treewitness 
     await chmod(join(bin, 'gh'), 0o755);
     const sha = 'f1deb1b';
     const run = (id, conclusion) => ({
-      id, head_sha: sha, app: { id: 6070083 }, name: 'Treewitness / local-quality',
+      id, head_sha: sha, app: { id: 6070083 }, name: 'Treewitness',
       status: 'completed', conclusion, html_url: `https://github.com/o/r/runs/${id}`,
       output: { title: `title ${id}`, summary: `summary ${id}\nsecond line` },
     });
@@ -50,7 +50,10 @@ test('require-treewitness.sh prints the check run details only when Treewitness 
       },
     });
 
-    const failed = script(run(1, 'success'), run(2, 'failure'));
+    const failed = script(run(1, 'success'), run(2, 'failure'),
+      { ...run(3, 'success'), name: 'Treewitness / local-quality' },
+      { ...run(4, 'success'), app: { id: 1 } },
+      { ...run(5, 'success'), head_sha: 'other' });
     assert.equal(failed.status, 1);
     assert.match(failed.stderr, /Treewitness concluded failure on f1deb1b/);
     assert.match(failed.stderr, /html_url: https:\/\/github\.com\/o\/r\/runs\/2/);
