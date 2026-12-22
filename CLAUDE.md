@@ -1,6 +1,6 @@
 # shogi-web
 
-ブラウザ内で完結する将棋アプリ。技術的事実は README、設計判断は `docs/adr/` に置く。ここには agent が毎回守る契約だけを書く。
+ブラウザ内で完結する将棋アプリ。技術的事実は README、設計意図は intent、検証できる仕様は spec に書く。ここには agent が毎回守る契約だけを書く。
 
 ## 不変条件
 
@@ -14,11 +14,12 @@
 ## Definition of Done
 
 1. `bun run check` がローカルで通る。Google Chrome が必要で、`CHROME_BIN` で実行ファイルを指定できる。
-2. push 後に `gh run watch` で `Test and deploy` の `build` と `promote` の両方の成功を確認する。`promote` は公開 URL で smoke と実走を行い、失敗すれば直前のリリースへ自動で戻る。
-3. `git status` が clean で origin/main と同期している。
+2. 検査した変更をコミットし、`treewitness --revision HEAD --output .github/local-runs/quality` で検査記録を更新する。記録を最後にコミットして push する。
+3. main への push 後に `gh run watch` で `Test and deploy` の `build` と `promote` の両方の成功を確認する。`promote` は公開 URL で smoke と実走を行い、失敗すれば直前のリリースへ自動で戻る。
+4. `git status` が clean で origin/main と同期している。
 
 ## 書き方
 
-- README は技術的事実のみ。手順の由来や方針の説明は `docs/adr/NNNN-<slug>.md` に書く。
+- README は技術的事実のみ。手順の目的や方針は intent に、満たす条件は spec に書く。
 - コードの 1 行ごとに理由があること。コメントは「なぜ」だけを書く。
 - 本番の障害は `Roll back` ワークフローに公開済みコミットを渡して復旧し、原因修正は main を前に進めて行う。
