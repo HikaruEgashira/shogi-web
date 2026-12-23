@@ -8,14 +8,14 @@
 - COOP/COEP/CSP の定義は `scripts/web-headers.mjs` の一箇所。開発サーバー、smoke、テストはこれを import する。
 - エンジンは `engine/manifest.json` で固定する。`engine/manifest.json`、`engine/browser.patch`、`scripts/build-engine.sh` を変えたら `bun run engine` で再ビルドし、`wasmSha256` を更新する。`public/source/` はこの三つと一致していなければ `bun run build` が失敗する。
 - GitHub Actions の `uses` はコミット SHA で固定し、バージョンをコメントで併記する。
-- ブランチとタグを作らない。main 直接 push が通常経路で、PR は `gh pr merge --auto --squash` で取り込む。
+- 作業ブランチに署名付きコミットを push して main 向けの PR を作り、 `gh pr merge --auto --squash` で取り込む。タグは作らない。
 - リリースは `releases/<commit>/` に不変で公開され、公開ページの切り替えだけが直列化される。`scripts/publish.sh` と `scripts/promote.sh` 以外から S3 を書かない。
 
 ## Definition of Done
 
 1. `bun run check` がローカルで通る。Google Chrome が必要で、`CHROME_BIN` で実行ファイルを指定できる。
 2. 検査した変更をコミットし、`treewitness --revision HEAD --output .github/local-runs/quality` で検査記録を更新する。記録を最後にコミットして push する。
-3. main への push 後に `gh run watch` で `Test and deploy` の `build` と `promote` の両方の成功を確認する。`promote` は公開 URL で smoke と実走を行い、失敗すれば直前のリリースへ自動で戻る。
+3. PR のマージ後に `gh run watch` で `Test and deploy` の `build` と `promote` の両方の成功を確認する。`promote` は公開 URL で smoke と実走を行い、失敗すれば直前のリリースへ自動で戻る。
 4. `git status` が clean で origin/main と同期している。
 
 ## 書き方
