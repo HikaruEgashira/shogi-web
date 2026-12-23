@@ -64,7 +64,7 @@ SITE_BUCKET=... DISTRIBUTION_ID=... SITE_URL=... bash scripts/promote.sh "$RELEA
 
 ### 取り込み
 
-mainへの直接pushとPRのauto-mergeを受け付ける。PRでは `build` ジョブだけが走る。ruleset `main` は `build` の成功を必須とし、ブランチの削除とforce pushを禁止する。リポジトリ管理者はrulesetをbypassできる。`gh pr merge --auto --squash` は `build` 成功後に取り込み、ブランチを削除する。
+main の ruleset は署名付きコミットと必須チェックの成功を求める。作業ブランチから main 向けの PR を作り、`gh pr merge --auto --squash` で自動マージを有効にする。PR では `build` が走り、マージ後に main で `build` と `promote` が走る。
 
 ## 対応範囲
 
