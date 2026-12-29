@@ -69,8 +69,10 @@ jobs:
       - name: Install pinned Emscripten
         if: steps.engine.outputs.cache-hit != 'true' && steps.fetch.outcome != 'success'
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libarchive-tools ccache
+          if ! command -v bsdtar || ! command -v ccache; then
+            nix build nixpkgs#libarchive nixpkgs#ccache --no-link --print-out-paths | sed 's|$|/bin|' >> "$GITHUB_PATH"
+            PATH="$PATH:$(nix build nixpkgs#libarchive nixpkgs#ccache --no-link --print-out-paths | sed 's|$|/bin|' | paste -sd:)"
+          fi
           if [ ! -d .cache/emsdk/.git ]; then
             git init .cache/emsdk
             git -C .cache/emsdk remote add origin https://github.com/emscripten-core/emsdk.git
