@@ -44,7 +44,7 @@ bun run engine
 | `site_url` | `SITE_URL` |
 | `deploy_role_arn` | `AWS_DEPLOY_ROLE_ARN` |
 
-[Test and deploy](.github/workflows/release.yml) の `build` は main 宛の PR、main への push、手動実行で走る。PR と手動実行では `bun test` でブラウザとエンジンを検査し、main への push では対象コミットの Treewitness の結果を照合する。mainのコミットは並列にビルドされ、それぞれ `releases/<commit>/` へ配信し、候補URLに対してヘッダー・チェックサム・配布ソースの検査（`smoke.mjs`）とブラウザ実走（`play.mjs`）をCloudFront経由で行う。入力（`engine/manifest.json`、`engine/browser.patch`、`scripts/build-engine.sh`）のハッシュで `public/engine/` と対応する配布ソースをキャッシュする。キャッシュがなければまず `engine:fetch` で公開中のリリースから取得し、入力が変わっていて取得できない場合だけEmscripten SDKを復元または導入して再ビルドする。通常のUI変更ではSDKもエンジンの作業ツリーも取得しない。初回はIaC適用後に変数を設定し、`Test and deploy` を手動実行する。長期アクセスキーは使わない。
+[Test and deploy](.github/workflows/release.yml) は、PR では `build`、main への push と手動実行では `publish` を走らせる。`build` はエンジンもブラウザも要らないテストだけを30秒以内で行う。`publish` は、手動実行では `bun test` でブラウザとエンジンを検査し、main への push では対象コミットの Treewitness の結果を照合する。mainのコミットは並列にビルドされ、それぞれ `releases/<commit>/` へ配信し、候補URLに対してヘッダー・チェックサム・配布ソースの検査（`smoke.mjs`）とブラウザ実走（`play.mjs`）をCloudFront経由で行う。入力（`engine/manifest.json`、`engine/browser.patch`、`scripts/build-engine.sh`）のハッシュで `public/engine/` と対応する配布ソースをキャッシュする。キャッシュがなければまず `engine:fetch` で公開中のリリースから取得し、入力が変わっていて取得できない場合だけEmscripten SDKを復元または導入して再ビルドする。通常のUI変更ではSDKもエンジンの作業ツリーも取得しない。初回はIaC適用後に変数を設定し、`Test and deploy` を手動実行する。長期アクセスキーは使わない。
 
 `promote` は `production` concurrency group で直列化され、公開中のコミットより古いコミットの切り替えは省略する。切り替えはバケット内で `releases/<commit>/` のエントリファイル（`index.html`、`licenses.html`、`version.json`）をルートへコピーし、CloudFrontの無効化を要求し、完了待ちを挟まず公開URLに同じ検査と実走を行う。エントリファイルは最小TTL 0と`no-cache`で毎回再検証する。失敗した場合は直前に公開していたリリースへ戻してジョブを失敗させる。
 
@@ -52,7 +52,7 @@ S3は非公開、CloudFront OACのみ読み取りを許可。HTTPS必須。WASM�
 
 `shogi.egahika.dev` の証明書はモジュール内のACM（us-east-1）、DNSは **HikaruEgashira/egahika.dev** で管理する。CloudFrontへのCNAMEとACM検証用CNAMEはDNS-onlyで保持する。初回は証明書だけを適用し、`certificate_validation_records` のCNAMEをDNS側へ反映してから全体を適用する。検証用CNAMEは証明書の自動更新にも必要。
 
-`Watch production` が6時間ごとに公開中のページへ同じ検査と実走を行い、配信物の破損や改竄をCIの失敗として検出する。バージョン管理を有効にし、非現行オブジェクト版は30日保存する。リリースディレクトリは公開中の古いタブを壊さないため自動削除しない。リリース数に比例して保存容量は増える。
+公開中のページの定期監視は行わない。必要なときに `bun scripts/smoke.mjs https://shogi.egahika.dev/` と `bun scripts/play.mjs https://shogi.egahika.dev/` で同じ検査と実走を行う。バージョン管理を有効にし、非現行オブジェクト版は30日保存する。リリースディレクトリは公開中の古いタブを壊さないため自動削除しない。リリース数に比例して保存容量は増える。
 
 ### ロールバック
 
@@ -64,7 +64,7 @@ SITE_BUCKET=... DISTRIBUTION_ID=... SITE_URL=... bash scripts/promote.sh "$RELEA
 
 ### 取り込み
 
-main の ruleset は署名付きコミットと必須チェックの成功を求める。作業ブランチから main 向けの PR を作り、`gh pr merge --auto --squash` で自動マージを有効にする。PR では `build` が走り、マージ後に main で `build` と `promote` が走る。
+main の ruleset は署名付きコミットと必須チェックの成功を求める。作業ブランチから main 向けの PR を作り、`gh pr merge --auto --squash` で自動マージを有効にする。PR では `build` が走り、マージ後に main で `publish` と `promote` が走る。
 
 ## 対応範囲
 

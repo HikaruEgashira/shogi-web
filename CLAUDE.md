@@ -15,7 +15,7 @@
 
 1. `bun run check` がローカルで通る。Google Chrome が必要で、`CHROME_BIN` で実行ファイルを指定できる。
 2. 検査した変更をコミットし、`treewitness --revision HEAD --output .github/local-runs/quality` で検査記録を更新する。記録を最後にコミットして push する。
-3. PR のマージ後に `gh run watch` で `Test and deploy` の `build` と `promote` の両方の成功を確認する。`promote` は公開 URL で smoke と実走を行い、失敗すれば直前のリリースへ自動で戻る。
+3. PR のマージ後に `gh run watch` で `Test and deploy` の `publish` と `promote` の両方の成功を確認する。`promote` は公開 URL で smoke と実走を行い、失敗すれば直前のリリースへ自動で戻る。
 4. `git status` が clean で origin/main と同期している。
 
 ## 書き方
