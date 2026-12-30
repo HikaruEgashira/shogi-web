@@ -12,8 +12,7 @@ permissions:
 jobs:
   # The ruleset of main requires `build`. A pull request gets only the tests that need neither the engine nor a browser,
   # within 30 seconds: `bun run check` ran locally before the push, and a push to main verifies its Treewitness record.
-  light:
-    name: build
+  build:
     if: github.event_name == 'pull_request'
     runs-on: hikae-2vcpu-ubuntu-2404
     timeout-minutes: 2
@@ -29,7 +28,8 @@ jobs:
           bun-version: 1.4.2
       - run: bun test ./tests/rules.test.mjs ./tests/i18n.test.mjs ./tests/workflows.test.mjs
 
-  build:
+  # Not named `build`: a job skipped on a pull request would satisfy the required check.
+  publish:
     if: github.event_name != 'pull_request'
     runs-on: hikae-2vcpu-ubuntu-2404
     timeout-minutes: 25
@@ -132,7 +132,7 @@ jobs:
         run: bash scripts/publish.sh
 
   promote:
-    needs: build
+    needs: publish
     if: github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
     runs-on: hikae-2vcpu-ubuntu-2404
     timeout-minutes: 10
