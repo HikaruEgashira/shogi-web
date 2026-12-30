@@ -4,7 +4,7 @@ description: Install the Chromium the play test drives; the hikae-2vcpu-ubuntu-2
 runs:
   using: composite
   steps:
-    # The Chromium download dominated the scheduled smoke; the Actions cache keeps it between runs.
+    # The Chromium download dominated the smoke test; the Actions cache keeps it between runs.
     - name: Cache Chromium
       id: chromium
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
