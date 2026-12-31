@@ -45,9 +45,12 @@ jobs:
         with:
           path: .cache/emsdk
           key: emsdk-3.1.43-${{ runner.os }}-8f685c26ee9f672081e61e22c6aa60fa972d00a9
-      - name: Cache Emscripten objects
-        if: steps.engine.outputs.cache-hit != 'true' && steps.fetch.outcome != 'success'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      # No run both restores and saves these objects. A run that did both would store the restored objects again
+      # under its own key, and each later key would carry the objects of all earlier ones. Reviews and manual runs
+      # compile on top of the newest main objects; a push compiles from nothing and saves only what it made.
+      - name: Restore Emscripten objects
+        if: steps.engine.outputs.cache-hit != 'true' && steps.fetch.outcome != 'success' && github.event_name != 'push'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .cache/ccache
           key: ccache-${{ runner.os }}-${{ steps.engine_key.outputs.value }}
@@ -80,6 +83,12 @@ jobs:
           source .cache/emsdk/emsdk_env.sh
           bun run engine
           ccache --show-stats
+      - name: Save Emscripten objects
+        if: steps.engine.outputs.cache-hit != 'true' && steps.fetch.outcome != 'success' && github.event_name == 'push'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .cache/ccache
+          key: ccache-${{ runner.os }}-${{ steps.engine_key.outputs.value }}
       - run: bun run check
 
   publish:
@@ -126,9 +135,12 @@ jobs:
         with:
           path: .cache/emsdk
           key: emsdk-3.1.43-${{ runner.os }}-8f685c26ee9f672081e61e22c6aa60fa972d00a9
-      - name: Cache Emscripten objects
-        if: steps.engine.outputs.cache-hit != 'true' && steps.fetch.outcome != 'success'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      # No run both restores and saves these objects. A run that did both would store the restored objects again
+      # under its own key, and each later key would carry the objects of all earlier ones. Reviews and manual runs
+      # compile on top of the newest main objects; a push compiles from nothing and saves only what it made.
+      - name: Restore Emscripten objects
+        if: steps.engine.outputs.cache-hit != 'true' && steps.fetch.outcome != 'success' && github.event_name != 'push'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .cache/ccache
           key: ccache-${{ runner.os }}-${{ steps.engine_key.outputs.value }}
@@ -161,6 +173,12 @@ jobs:
           source .cache/emsdk/emsdk_env.sh
           bun run engine
           ccache --show-stats
+      - name: Save Emscripten objects
+        if: steps.engine.outputs.cache-hit != 'true' && steps.fetch.outcome != 'success' && github.event_name == 'push'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .cache/ccache
+          key: ccache-${{ runner.os }}-${{ steps.engine_key.outputs.value }}
       - name: Run browser and engine tests
         run: bun test
       - name: Build release candidate
