@@ -67,3 +67,19 @@ test('require-treewitness.sh prints the check run details only when Treewitness 
     await rm(bin, { recursive: true });
   }
 });
+
+test('no run both restores Emscripten objects of another key and saves them under its own key', async () => {
+  const yaml = await readFile(join(directory, 'release.yml'), 'utf8');
+  const steps = yaml.split(/\n(?= {6}- )/).filter(step => /uses: actions\/cache/.test(step));
+  // actions/cache saves at the end of the job, so a prefix restore there stores the older cache again.
+  for (const step of steps) {
+    if (/restore-keys:/.test(step)) assert.match(step, /uses: actions\/cache\/restore@/);
+  }
+  const restores = steps.filter(step => /uses: actions\/cache\/restore@/.test(step) && /path: \.cache\/ccache\n/.test(step));
+  const saves = steps.filter(step => /uses: actions\/cache\/save@/.test(step) && /path: \.cache\/ccache\n/.test(step));
+  assert.equal(restores.length, 2);
+  assert.equal(saves.length, 2);
+  const building = "if: steps.engine.outputs.cache-hit != 'true' && steps.fetch.outcome != 'success'";
+  for (const step of restores) assert.ok(step.includes(`${building} && github.event_name != 'push'\n`), step);
+  for (const step of saves) assert.ok(step.includes(`${building} && github.event_name == 'push'\n`), step);
+});
