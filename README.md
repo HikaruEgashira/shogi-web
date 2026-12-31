@@ -44,7 +44,7 @@ bun run engine
 | `site_url` | `SITE_URL` |
 | `deploy_role_arn` | `AWS_DEPLOY_ROLE_ARN` |
 
-[Test and deploy](.github/workflows/release.yml) は、PR では `build`、main への push と手動実行では `publish` を走らせる。`build` はエンジンもブラウザも要らないテストだけを30秒以内で行う。`publish` は、手動実行では `bun test` でブラウザとエンジンを検査し、main への push では対象コミットの Treewitness の結果を照合する。mainのコミットは並列にビルドされ、それぞれ `releases/<commit>/` へ配信し、候補URLに対してヘッダー・チェックサム・配布ソースの検査（`smoke.mjs`）とブラウザ実走（`play.mjs`）をCloudFront経由で行う。入力（`engine/manifest.json`、`engine/browser.patch`、`scripts/build-engine.sh`）のハッシュで `public/engine/` と対応する配布ソースをキャッシュする。キャッシュがなければまず `engine:fetch` で公開中のリリースから取得し、入力が変わっていて取得できない場合だけEmscripten SDKを復元または導入して再ビルドする。通常のUI変更ではSDKもエンジンの作業ツリーも取得しない。初回はIaC適用後に変数を設定し、`Test and deploy` を手動実行する。長期アクセスキーは使わない。
+[Test and deploy](.github/workflows/release.yml) は、PR では `build` だけを、main への push と手動実行では `build` の成功後に `publish` を走らせる。`build` と `publish` はどちらもエンジンと Chromium を用意する。`build` は `bun run check`（`bun test` と `bun run build`）を行う。`publish` は `bun test` でブラウザとエンジンを検査してから `bun run build` でリリース候補を作る。Treewitness の結果は照合しない。mainのコミットは並列にビルドされ、それぞれ `releases/<commit>/` へ配信し、候補URLに対してヘッダー・チェックサム・配布ソースの検査（`smoke.mjs`）とブラウザ実走（`play.mjs`）をCloudFront経由で行う。入力（`engine/manifest.json`、`engine/browser.patch`、`scripts/build-engine.sh`）のハッシュで `public/engine/` と対応する配布ソースをキャッシュする。キャッシュがなければまず `engine:fetch` で公開中のリリースから取得し、入力が変わっていて取得できない場合だけEmscripten SDKを復元または導入して再ビルドする。通常のUI変更ではSDKもエンジンの作業ツリーも取得しない。初回はIaC適用後に変数を設定し、`Test and deploy` を手動実行する。長期アクセスキーは使わない。
 
 `promote` は `production` concurrency group で直列化され、公開中のコミットより古いコミットの切り替えは省略する。切り替えはバケット内で `releases/<commit>/` のエントリファイル（`index.html`、`licenses.html`、`version.json`）をルートへコピーし、CloudFrontの無効化を要求し、完了待ちを挟まず公開URLに同じ検査と実走を行う。エントリファイルは最小TTL 0と`no-cache`で毎回再検証する。失敗した場合は直前に公開していたリリースへ戻してジョブを失敗させる。
 
@@ -64,7 +64,7 @@ SITE_BUCKET=... DISTRIBUTION_ID=... SITE_URL=... bash scripts/promote.sh "$RELEA
 
 ### 取り込み
 
-main の ruleset は署名付きコミットと必須チェックの成功を求める。作業ブランチから main 向けの PR を作り、`gh pr merge --auto --squash` で自動マージを有効にする。PR では `build` が走り、マージ後に main で `publish` と `promote` が走る。
+main の ruleset は署名付きコミットと必須チェックの成功を求める。作業ブランチから main 向けの PR を作り、`gh pr merge --auto --squash` で自動マージを有効にする。PR では `build` が走り、マージ後に main で `build`、`publish`、`promote` が順に走る。
 
 ## 対応範囲
 
