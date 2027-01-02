@@ -77,9 +77,9 @@ test('no run both restores Emscripten objects of another key and saves them unde
   }
   const restores = steps.filter(step => /uses: actions\/cache\/restore@/.test(step) && /path: \.cache\/ccache\n/.test(step));
   const saves = steps.filter(step => /uses: actions\/cache\/save@/.test(step) && /path: \.cache\/ccache\n/.test(step));
-  assert.equal(restores.length, 2);
-  assert.equal(saves.length, 2);
-  const building = "if: steps.engine.outputs.cache-hit != 'true' && steps.fetch.outcome != 'success'";
+  assert.equal(restores.length, 1);
+  assert.equal(saves.length, 1);
+  const building = "if: steps.engine.outputs.cache-hit != 'true'";
   for (const step of restores) assert.ok(step.includes(`${building} && github.event_name != 'push'\n`), step);
   for (const step of saves) assert.ok(step.includes(`${building} && github.event_name == 'push'\n`), step);
 });
