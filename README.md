@@ -37,7 +37,7 @@ bun run engine
 
 ### 取り込み
 
-main の ruleset は署名付きコミットと必須チェックの成功を求める。作業ブランチから main 向けの PR を作り、`gh pr merge --auto --squash` で自動マージを有効にする。PR では `build` が走り、マージ後に main で `build`、`publish`、`promote` が順に走る。
+main の ruleset は署名付きコミットと必須チェックの成功を求める。作業ブランチから main 向けの PR を作り、`gh pr merge --auto --squash` で自動マージを有効にする。PR とマージ後の main で `build` が走る。
 
 ## 対応範囲
 
